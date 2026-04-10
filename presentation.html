@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design Hub — Odoo v13 → v19 Upgrade Proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #0A1628;
+    --bg-secondary: #132240;
+    --bg-card: #1A2D4A;
+    --gold: #C9A84C;
+    --gold-light: #E0C872;
+    --text-primary: #FFFFFF;
+    --text-secondary: #B8C4D4;
+    --text-muted: #7A8BA3;
+    --positive: #4CAF7C;
+    --positive-bg: rgba(76,175,124,0.1);
+    --positive-border: rgba(76,175,124,0.3);
+    --negative: #C75B5B;
+    --negative-bg: rgba(199,91,91,0.1);
+    --negative-border: rgba(199,91,91,0.3);
+  }
+
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+  }
+
+  /* Slider wrapper */
+  #slider {
+    display: flex;
+    width: 100%;
+    height: 100vh;
+    transition: transform 0.55s cubic-bezier(0.77,0,0.175,1);
+    will-change: transform;
+  }
+
+  .slide {
+    flex: 0 0 100vw;
+    width: 100vw;
+    height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-primary);
+  }
+
+  .slide-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px 80px 90px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  /* ── FOOTER ── */
+  .slide-footer {
+    position: sticky;
+    bottom: 0;
+    width: 100%;
+    padding: 14px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(10,22,40,0.9);
+    border-top: 1px solid rgba(201,168,76,0.15);
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 0.4px;
+    flex-shrink: 0;
+    z-index: 2;
+  }
+
+  /* ── DOT NAV ── */
+  #dot-nav {
+    position: fixed;
+    bottom: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 100;
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    cursor: pointer;
+    transition: all 0.3s;
+    border: none;
+    outline: none;
+  }
+
+  .dot.active {
+    background: var(--gold);
+    box-shadow: 0 0 8px rgba(201,168,76,0.6);
+    transform: scale(1.3);
+  }
+
+  /* ── TYPOGRAPHY ── */
+  .label-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 24px;
+  }
+
+  h1 { font-size: clamp(32px, 4vw, 54px); font-weight: 800; line-height: 1.15; }
+  h2 { font-size: clamp(24px, 3vw, 38px); font-weight: 700; line-height: 1.2; }
+  h3 { font-size: clamp(16px, 1.8vw, 22px); font-weight: 600; }
+
+  .gold { color: var(--gold); }
+  .subtitle {
+    color: var(--text-secondary);
+    font-size: clamp(14px, 1.4vw, 18px);
+    line-height: 1.65;
+    margin-top: 14px;
+  }
+
+  /* ── DIVIDER ── */
+  .gold-divider {
+    width: 60px; height: 3px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+    border-radius: 2px;
+    margin: 28px 0;
+  }
+
+  /* ── SLIDE 1 — COVER ── */
+  #slide-1 {
+    background: linear-gradient(135deg, #0A1628 0%, #132240 50%, #0A1628 100%);
+    justify-content: center;
+  }
+
+  #slide-1 .slide-content {
+    justify-content: center;
+    padding-bottom: 60px;
+  }
+
+  .cover-version-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(201,168,76,0.12);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 100px;
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gold-light);
+    margin-top: 18px;
+    letter-spacing: 0.5px;
+  }
+
+  .cover-version-badge .arrow {
+    font-size: 16px;
+  }
+
+  .cover-meta {
+    margin-top: 36px;
+    color: var(--text-muted);
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .cover-meta span { display: block; }
+
+  /* ── STAT CARDS ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 32px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 12px;
+    padding: 28px 24px;
+    text-align: center;
+  }
+
+  .stat-number {
+    font-size: clamp(28px, 3vw, 42px);
+    font-weight: 800;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .stat-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+
+  .stat-sublabel {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    opacity: 0.7;
+  }
+
+  /* ── CHALLENGE GRID ── */
+  .challenge-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-top: 28px;
+  }
+
+  .challenge-card {
+    background: var(--negative-bg);
+    border: 1px solid var(--negative-border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .challenge-icon {
+    width: 28px; height: 28px;
+    background: var(--negative-bg);
+    border: 1px solid var(--negative-border);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--negative);
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .challenge-card h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 3px;
+  }
+
+  .challenge-card p {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* ── OPPORTUNITY (SLIDE 4) ── */
+  .big-number {
+    font-size: clamp(72px, 10vw, 120px);
+    font-weight: 800;
+    color: var(--gold);
+    line-height: 1;
+    display: block;
+  }
+
+  .opportunity-statement {
+    font-size: clamp(22px, 3vw, 36px);
+    font-weight: 700;
+    line-height: 1.25;
+    margin-top: 12px;
+    color: var(--text-primary);
+  }
+
+  .badge-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 36px;
+  }
+
+  .badge {
+    background: rgba(201,168,76,0.12);
+    border: 1px solid rgba(201,168,76,0.35);
+    border-radius: 100px;
+    padding: 10px 22px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gold-light);
+    letter-spacing: 0.3px;
+  }
+
+  /* ── FEATURE SLIDES ── */
+  .feature-icon-box {
+    width: 64px; height: 64px;
+    background: rgba(201,168,76,0.1);
+    border: 1px solid rgba(201,168,76,0.35);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    flex-shrink: 0;
+  }
+
+  .feature-icon-box svg {
+    width: 30px; height: 30px;
+    stroke: var(--gold);
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .comparison-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 24px;
+  }
+
+  .compare-panel {
+    border-radius: 12px;
+    padding: 22px 24px;
+  }
+
+  .compare-panel.neg {
+    background: var(--negative-bg);
+    border: 1px solid var(--negative-border);
+  }
+
+  .compare-panel.pos {
+    background: var(--positive-bg);
+    border: 1px solid var(--positive-border);
+  }
+
+  .compare-panel-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .compare-panel.neg .compare-panel-title { color: var(--negative); }
+  .compare-panel.pos .compare-panel-title { color: var(--positive); }
+
+  .compare-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+
+  .compare-item:last-child { margin-bottom: 0; }
+
+  .compare-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .neg .compare-dot { background: var(--negative-bg); border: 1px solid var(--negative-border); color: var(--negative); }
+  .pos .compare-dot { background: var(--positive-bg); border: 1px solid var(--positive-border); color: var(--positive); }
+
+  .feature-bottom-line {
+    margin-top: 20px;
+    padding: 14px 20px;
+    background: rgba(201,168,76,0.08);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gold-light);
+    line-height: 1.5;
+  }
+
+  /* ── DATA MIGRATION ── */
+  .checklist-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 28px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 15px;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .check-circle {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: var(--positive-bg);
+    border: 1px solid var(--positive-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--positive);
+    font-size: 13px;
+  }
+
+  .migration-note {
+    margin-top: 28px;
+    padding: 16px 20px;
+    background: rgba(201,168,76,0.07);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    font-style: italic;
+  }
+
+  /* ── WHY CENTRIX ── */
+  .value-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 32px;
+  }
+
+  .value-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 14px;
+    padding: 30px 24px;
+    text-align: center;
+    transition: border-color 0.3s;
+  }
+
+  .value-card:hover {
+    border-color: rgba(201,168,76,0.5);
+  }
+
+  .value-card-icon {
+    width: 56px; height: 56px;
+    background: rgba(201,168,76,0.1);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+  }
+
+  .value-card-icon svg {
+    width: 26px; height: 26px;
+    stroke: var(--gold);
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .value-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+
+  .value-card p {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* ── SLIDE 14 — NEXT STEPS ── */
+  #slide-14 {
+    background: linear-gradient(135deg, #0A1628 0%, #132240 50%, #0A1628 100%);
+  }
+
+  .cta-button {
+    display: inline-block;
+    margin-top: 32px;
+    padding: 16px 40px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    color: #0A1628;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 100px;
+    text-decoration: none;
+    letter-spacing: 0.5px;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px rgba(201,168,76,0.3);
+  }
+
+  .cta-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(201,168,76,0.45);
+  }
+
+  .contact-info {
+    margin-top: 28px;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  /* ── SLIDE 2 — about subtitle paragraph ── */
+  .about-intro {
+    max-width: 720px;
+    color: var(--text-secondary);
+    font-size: clamp(14px, 1.4vw, 17px);
+    line-height: 1.75;
+    margin-top: 14px;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1024px) {
+    .slide-content { padding: 40px 40px 80px; }
+    .comparison-wrap { gap: 14px; }
+    .value-cards { gap: 14px; }
+    .stat-grid { gap: 14px; }
+    .compare-panel { padding: 18px 18px; }
+    h2 { font-size: clamp(22px, 3.5vw, 34px); }
+  }
+
+  @media (max-width: 768px) {
+    .slide-content { padding: 32px 24px 80px; }
+    .comparison-wrap { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: 1fr; }
+    .challenge-grid { grid-template-columns: 1fr; }
+    .checklist-grid { grid-template-columns: 1fr; }
+    .value-cards { grid-template-columns: 1fr; }
+    .badge-wrap { gap: 8px; }
+    .badge { font-size: 12px; padding: 8px 16px; }
+    #dot-nav { bottom: 48px; }
+    .big-number { font-size: clamp(56px, 14vw, 90px); }
+  }
+
+  @media (max-width: 640px) {
+    h1 { font-size: clamp(26px, 7vw, 40px); }
+    h2 { font-size: clamp(20px, 5.5vw, 30px); }
+    .slide-content { padding: 24px 18px 80px; }
+    .compare-item { font-size: 12.5px; }
+    .feature-bottom-line { font-size: 13px; }
+    .value-cards { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- DOT NAV -->
+<div id="dot-nav"></div>
+
+<!-- SLIDER -->
+<div id="slider">
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 1 — COVER
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-1">
+    <div class="slide-content">
+      <span class="label-pill">Upgrade Proposal</span>
+      <h1>Transforming <span class="gold">Design Hub</span>'s<br>Operations</h1>
+      <div class="cover-version-badge">
+        Odoo v13 <span class="arrow">→</span> Odoo v19
+      </div>
+      <div class="gold-divider"></div>
+      <div class="cover-meta">
+        <span>Prepared by <strong style="color:var(--gold-light)">Centrix Plus</strong></span>
+        <span>April 2026</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 2 — ABOUT DESIGN HUB
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-2">
+    <div class="slide-content">
+      <span class="label-pill">About the Client</span>
+      <h2>We Understand Your Business</h2>
+      <p class="about-intro">
+        Design Hub brings together interior design excellence and in-house manufacturing under one roof — crafting bespoke furniture, premium fixtures, and complete fit-outs. Your operation demands an ERP that is as integrated as your workflow: from the first design sketch through fabrication, quality checks, and final installation.
+      </p>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-number">55+</div>
+          <div class="stat-label">Team Members</div>
+          <div class="stat-sublabel">Designers, craftsmen & project leads</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" style="font-size:clamp(18px,2.2vw,26px);padding-top:6px;">Design → Build</div>
+          <div class="stat-label">Integrated Workflow</div>
+          <div class="stat-sublabel">End-to-end project delivery</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" style="font-size:clamp(18px,2.2vw,26px);padding-top:6px;">In-House</div>
+          <div class="stat-label">Manufacturing Workshop</div>
+          <div class="stat-sublabel">Furniture, fixtures & fit-outs</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>2 / 14</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 3 — THE CHALLENGE (v13)
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-3">
+    <div class="slide-content">
+      <span class="label-pill">Current State</span>
+      <h2>The Challenge</h2>
+      <p class="subtitle">Odoo v13 has served you well — but it's holding you back.</p>
+      <div class="challenge-grid">
+        <div class="challenge-card">
+          <div class="challenge-icon">✗</div>
+          <div>
+            <h4>End of Life</h4>
+            <p>No security updates or vendor support — your system carries unpatched risk.</p>
+          </div>
+        </div>
+        <div class="challenge-card">
+          <div class="challenge-icon">✗</div>
+          <div>
+            <h4>No Shop Floor Module</h4>
+            <p>Production tracking relies on spreadsheets and whiteboards — not your ERP.</p>
+          </div>
+        </div>
+        <div class="challenge-card">
+          <div class="challenge-icon">✗</div>
+          <div>
+            <h4>Basic Manufacturing</h4>
+            <p>No multi-stage routing support — complex production jobs can't be broken into stages.</p>
+          </div>
+        </div>
+        <div class="challenge-card">
+          <div class="challenge-icon">✗</div>
+          <div>
+            <h4>No Wastage Tracking</h4>
+            <p>Material scrap and offcuts are silently absorbed — invisible cost leakage.</p>
+          </div>
+        </div>
+        <div class="challenge-card">
+          <div class="challenge-icon">✗</div>
+          <div>
+            <h4>Limited Quality Control</h4>
+            <p>QC is disconnected from production — defects are caught too late.</p>
+          </div>
+        </div>
+        <div class="challenge-card">
+          <div class="challenge-icon">✗</div>
+          <div>
+            <h4>Aging Interface</h4>
+            <p>Heavy desktop-only UI frustrates staff — not mobile or tablet friendly.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>3 / 14</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 4 — THE OPPORTUNITY (v19)
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-4">
+    <div class="slide-content">
+      <span class="label-pill">The Opportunity</span>
+      <div style="display:flex;align-items:baseline;gap:20px;flex-wrap:wrap;">
+        <span class="big-number">6</span>
+        <div>
+          <div class="opportunity-statement">major versions of innovation<br>purpose-built for manufacturers</div>
+          <p class="subtitle" style="margin-top:10px;max-width:560px;">Odoo v19 delivers the tools Design Hub needs to run a modern, integrated interior design and manufacturing business — all within the platform you already know.</p>
+        </div>
+      </div>
+      <div class="badge-wrap">
+        <span class="badge">Shop Floor</span>
+        <span class="badge">Advanced Manufacturing</span>
+        <span class="badge">Multi-Stage Production</span>
+        <span class="badge">Wastage Control</span>
+        <span class="badge">Quality Management</span>
+        <span class="badge">Modern Interface</span>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>4 / 14</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 5 — SHOP FLOOR MODULE
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-5">
+    <div class="slide-content">
+      <div class="feature-icon-box">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="3" width="8" height="8" rx="1.5"/>
+          <rect x="13" y="3" width="8" height="8" rx="1.5"/>
+          <rect x="3" y="13" width="8" height="8" rx="1.5"/>
+          <rect x="13" y="13" width="8" height="8" rx="1.5"/>
+        </svg>
+      </div>
+      <h2>Shop Floor Module</h2>
+      <div class="comparison-wrap">
+        <div class="compare-panel neg">
+          <div class="compare-panel-title">With Odoo v13</div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>No shop floor interface — workers rely on spreadsheets and whiteboards</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Workers have no digital access to production orders or instructions</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Status updates are delayed, verbal, and error-prone</span></div>
+        </div>
+        <div class="compare-panel pos">
+          <div class="compare-panel-title">With Odoo v19</div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Real-time production dashboard visible across the entire shop floor</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Tablet-friendly interface for workers to view and update tasks on the spot</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Operators assigned to work centers with prioritized task queues</span></div>
+        </div>
+      </div>
+      <div class="feature-bottom-line">Real-time visibility into every workstation — no more guessing</div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>5 / 14</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 6 — ADVANCED MANUFACTURING
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-6">
+    <div class="slide-content">
+      <div class="feature-icon-box">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 21V9l4-4h10l4 4v12H3z"/>
+          <path d="M9 21v-6h6v6"/>
+          <path d="M9 9h6"/>
+          <path d="M12 9V5"/>
+        </svg>
+      </div>
+      <h2>Advanced Manufacturing</h2>
+      <div class="comparison-wrap">
+        <div class="compare-panel neg">
+          <div class="compare-panel-title">With Odoo v13</div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Basic Bill of Materials with limited nesting — complex assemblies are hard to model</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Simple manufacturing orders with no capacity planning or work center constraints</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Limited production dashboards — no real-time operational visibility</span></div>
+        </div>
+        <div class="compare-panel pos">
+          <div class="compare-panel-title">With Odoo v19</div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Enhanced BoM with multi-level components, by-products, and flexible substitutions</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Work center management with capacity planning and load balancing</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Manufacturing dashboards with real-time KPIs and production metrics</span></div>
+        </div>
+      </div>
+      <div class="feature-bottom-line">Plan, execute, and monitor production from a single screen</div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>6 / 14</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 7 — MULTI-STAGE PRODUCTION
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-7">
+    <div class="slide-content">
+      <div class="feature-icon-box">
+        <svg viewBox="0 0 24 24">
+          <circle cx="5" cy="12" r="3"/>
+          <circle cx="12" cy="12" r="3"/>
+          <circle cx="19" cy="12" r="3"/>
+          <line x1="8" y1="12" x2="9" y2="12"/>
+          <line x1="15" y1="12" x2="16" y2="12"/>
+        </svg>
+      </div>
+      <h2>Multi-Stage Production</h2>
+      <div class="comparison-wrap">
+        <div class="compare-panel neg">
+          <div class="compare-panel-title">With Odoo v13</div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Single-step production with no routing — all stages collapsed into one order</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Can't track progress per stage — no intermediate work order visibility</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Bottlenecks remain invisible until the delivery deadline is missed</span></div>
+        </div>
+        <div class="compare-panel pos">
+          <div class="compare-panel-title">With Odoo v19</div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Complete routings: Cutting → Assembly → Finishing → QC, each as a defined stage</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Each stage gets its own work order with time tracking and operator assignment</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Visual pipeline shows the live status of every production order at every stage</span></div>
+        </div>
+      </div>
+      <div class="feature-bottom-line">Track every step — from raw material to finished product</div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>7 / 14</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 8 — WASTAGE & SCRAP MANAGEMENT
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-8">
+    <div class="slide-content">
+      <div class="feature-icon-box">
+        <svg viewBox="0 0 24 24">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6l-1 14H6L5 6"/>
+          <path d="M10 11v6"/>
+          <path d="M14 11v6"/>
+          <path d="M9 6V4h6v2"/>
+        </svg>
+      </div>
+      <h2>Wastage &amp; Scrap Management</h2>
+      <div class="comparison-wrap">
+        <div class="compare-panel neg">
+          <div class="compare-panel-title">With Odoo v13</div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>No structured waste tracking — scrap is silently absorbed into production costs</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>No scrap reason categorization — no way to distinguish breakage from off-cuts</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>True production cost is understated — margins appear healthier than they are</span></div>
+        </div>
+        <div class="compare-panel pos">
+          <div class="compare-panel-title">With Odoo v19</div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Track scrap per production order with structured reason codes</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Automatic cost impact calculation — wastage is reflected in real production cost</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Wastage analytics to identify patterns, problem materials, and operator trends</span></div>
+        </div>
+      </div>
+      <div class="feature-bottom-line">Every dirham of material accounted for — reduce waste, protect margins</div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>8 / 14</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 9 — QUALITY CONTROL
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-9">
+    <div class="slide-content">
+      <div class="feature-icon-box">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"/>
+          <polyline points="9 12 11 14 15 10"/>
+        </svg>
+      </div>
+      <h2>Quality Control</h2>
+      <div class="comparison-wrap">
+        <div class="compare-panel neg">
+          <div class="compare-panel-title">With Odoo v13</div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Manual QC is completely disconnected from the manufacturing workflow</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>No control points at specific production stages — checks happen ad hoc</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Defects caught late — at final inspection or worse, by the client</span></div>
+        </div>
+        <div class="compare-panel pos">
+          <div class="compare-panel-title">With Odoo v19</div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>In-process quality checks embedded directly in manufacturing operations</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Control points at any stage with pass/fail criteria and automatic alerts on failure</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Quality alert system triggers immediate corrective action on detected issues</span></div>
+        </div>
+      </div>
+      <div class="feature-bottom-line">Catch defects at the source — before they become costly rework</div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>9 / 14</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 10 — MODERN UI & PERFORMANCE
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-10">
+    <div class="slide-content">
+      <div class="feature-icon-box">
+        <svg viewBox="0 0 24 24">
+          <rect x="2" y="3" width="20" height="14" rx="2"/>
+          <line x1="8" y1="21" x2="16" y2="21"/>
+          <line x1="12" y1="17" x2="12" y2="21"/>
+        </svg>
+      </div>
+      <h2>Modern UI &amp; Performance</h2>
+      <div class="comparison-wrap">
+        <div class="compare-panel neg">
+          <div class="compare-panel-title">With Odoo v13</div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Dated, heavy, and cluttered interface — steep learning curve for new staff</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Poor mobile and tablet experience — shop floor workers can't use it effectively</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Basic reporting with limited dashboards — data requires manual export to analyze</span></div>
+        </div>
+        <div class="compare-panel pos">
+          <div class="compare-panel-title">With Odoo v19</div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Redesigned clean interface — faster, more intuitive, and visually refined</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Fully responsive — works beautifully on tablets and mobile for shop floor use</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Advanced reporting with customizable dashboards and built-in spreadsheet integration</span></div>
+        </div>
+      </div>
+      <div class="feature-bottom-line">A modern ERP experience your team will actually enjoy using</div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>10 / 14</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 11 — ENHANCED SALES, PURCHASE & ACCOUNTING
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-11">
+    <div class="slide-content">
+      <div class="feature-icon-box">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="16" width="18" height="5" rx="1"/>
+          <rect x="3" y="9" width="18" height="5" rx="1"/>
+          <rect x="3" y="3" width="18" height="4" rx="1"/>
+        </svg>
+      </div>
+      <h2>Enhanced Sales, Purchase &amp; Accounting</h2>
+      <p class="subtitle" style="margin-top:8px;margin-bottom:0;">The modules you already rely on — now significantly more powerful.</p>
+      <div class="comparison-wrap">
+        <div class="compare-panel neg">
+          <div class="compare-panel-title">With Odoo v13</div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Limited analytics and reporting — insights require manual data extraction</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Basic bank reconciliation with more manual effort and higher error risk</span></div>
+          <div class="compare-item"><span class="compare-dot">✗</span><span>Standard invoicing with limited automation — payment follow-up is manual</span></div>
+        </div>
+        <div class="compare-panel pos">
+          <div class="compare-panel-title">With Odoo v19</div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Powerful analytics with drill-down views and direct spreadsheet export</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>AI-assisted bank reconciliation — faster, smarter, and significantly more accurate</span></div>
+          <div class="compare-item"><span class="compare-dot">✓</span><span>Improved invoicing with better automation, smart follow-up, and payment tracking</span></div>
+        </div>
+      </div>
+      <div class="feature-bottom-line">Your existing workflows — upgraded with 6 versions of refinement</div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>11 / 14</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 12 — DATA MIGRATION
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-12">
+    <div class="slide-content">
+      <span class="label-pill">Migration</span>
+      <h2>Your History. <span class="gold">Fully Intact.</span></h2>
+      <p class="subtitle">This is a full upgrade — not a fresh start. Every record, every transaction, every balance transfers to Odoo v19.</p>
+      <div class="checklist-grid">
+        <div class="check-item"><span class="check-circle">✓</span><span>Chart of Accounts</span></div>
+        <div class="check-item"><span class="check-circle">✓</span><span>Journal Entries</span></div>
+        <div class="check-item"><span class="check-circle">✓</span><span>Customers &amp; Vendors</span></div>
+        <div class="check-item"><span class="check-circle">✓</span><span>Sales Orders</span></div>
+        <div class="check-item"><span class="check-circle">✓</span><span>Purchase Orders</span></div>
+        <div class="check-item"><span class="check-circle">✓</span><span>Product Catalog</span></div>
+        <div class="check-item"><span class="check-circle">✓</span><span>Invoices &amp; Payments</span></div>
+        <div class="check-item"><span class="check-circle">✓</span><span>Accounting Balances</span></div>
+      </div>
+      <div class="migration-note">
+        Centrix Plus performs a complete, verified data migration — your team picks up right where they left off, on day one.
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>12 / 14</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 13 — WHY CENTRIX PLUS
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-13">
+    <div class="slide-content">
+      <span class="label-pill">Your Partner</span>
+      <h2>Why <span class="gold">Centrix Plus</span></h2>
+      <p class="subtitle">Your upgrade partner — from planning to go-live and beyond.</p>
+      <div class="value-cards">
+        <div class="value-card">
+          <div class="value-card-icon">
+            <svg viewBox="0 0 24 24">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+          </div>
+          <h3>Odoo Upgrade Specialists</h3>
+          <p>Deep expertise in Odoo version migrations — we have done this before, and we do it right. No shortcuts, no data loss.</p>
+        </div>
+        <div class="value-card">
+          <div class="value-card-icon">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 21V9l4-4h10l4 4v12H3z"/>
+              <path d="M9 21v-6h6v6"/>
+              <path d="M9 9h6"/>
+            </svg>
+          </div>
+          <h3>Manufacturing Expertise</h3>
+          <p>We understand shop floors, BoMs, and production workflows. We configure Odoo to match how Design Hub actually operates.</p>
+        </div>
+        <div class="value-card">
+          <div class="value-card-icon">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+              <circle cx="12" cy="9" r="2.5"/>
+            </svg>
+          </div>
+          <h3>End-to-End Support</h3>
+          <p>From scoping and migration through training, go-live, and post-launch support — we stay with you every step of the way.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>13 / 14</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       SLIDE 14 — NEXT STEPS
+  ═══════════════════════════════════════ -->
+  <section class="slide" id="slide-14">
+    <div class="slide-content">
+      <span class="label-pill">Next Steps</span>
+      <h2>Let's Get Started</h2>
+      <p class="subtitle" style="max-width:580px;">
+        We'd love to show you Odoo v19 in action — with a live demo tailored to Design Hub's workflow: shop floor, manufacturing stages, quality checks, and more.
+      </p>
+      <div class="gold-divider"></div>
+      <a href="mailto:info@centrixplus.com" class="cta-button">Schedule a Walkthrough</a>
+      <div class="contact-info">
+        <strong style="color:var(--gold-light);font-size:15px;">Centrix Plus</strong><br>
+        <a href="mailto:info@centrixplus.com" style="color:var(--text-muted);text-decoration:none;">info@centrixplus.com</a>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Prepared by Centrix Plus</span>
+      <span>14 / 14</span>
+    </div>
+  </section>
+
+</div><!-- #slider -->
+
+<script>
+(function () {
+  'use strict';
+
+  const TOTAL = 14;
+  let current = 0;
+  let isAnimating = false;
+
+  const slider = document.getElementById('slider');
+  const dotNav = document.getElementById('dot-nav');
+
+  /* ── Build dots ── */
+  for (let i = 0; i < TOTAL; i++) {
+    const d = document.createElement('button');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.setAttribute('aria-label', 'Go to slide ' + (i + 1));
+    d.addEventListener('click', (e) => { e.stopPropagation(); goTo(i); });
+    dotNav.appendChild(d);
+  }
+
+  function goTo(n) {
+    if (n < 0 || n >= TOTAL || n === current || isAnimating) return;
+    isAnimating = true;
+    current = n;
+    slider.style.transform = 'translateX(-' + (current * 100) + 'vw)';
+    dotNav.querySelectorAll('.dot').forEach((d, i) => {
+      d.classList.toggle('active', i === current);
+    });
+    setTimeout(() => { isAnimating = false; }, 580);
+  }
+
+  function next() { goTo(current + 1); }
+  function prev() { goTo(current - 1); }
+
+  /* ── Keyboard ── */
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next();
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') prev();
+  });
+
+  /* ── Click navigation (left/right halves) ── */
+  document.addEventListener('click', (e) => {
+    /* Ignore clicks on nav dots, buttons, and links */
+    if (e.target.closest('#dot-nav') || e.target.closest('a') || e.target.closest('button')) return;
+    const x = e.clientX;
+    if (x > window.innerWidth / 2) next();
+    else prev();
+  });
+
+  /* ── Touch / Swipe ── */
+  let touchStartX = 0;
+  let touchStartY = 0;
+
+  document.addEventListener('touchstart', (e) => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    const dx = touchStartX - e.changedTouches[0].clientX;
+    const dy = touchStartY - e.changedTouches[0].clientY;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) {
+      if (dx > 0) next();
+      else prev();
+    }
+  }, { passive: true });
+
+})();
+</script>
+</body>
+</html>
